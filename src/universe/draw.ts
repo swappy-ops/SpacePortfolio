@@ -36,6 +36,20 @@ const INK = "232, 228, 216";
 const ACCENT = "232, 196, 122";
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
+/* The core carries the one editorial voice in the atlas: the same italic
+   display face the site uses for "practices." — every other label stays mono. */
+const CORE_FONT = `italic 22px "Instrument Serif", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif`;
+let coreFontRequested = false;
+function ensureCoreFont(): void {
+  if (coreFontRequested) return;
+  coreFontRequested = true;
+  try {
+    void document.fonts?.load(CORE_FONT);
+  } catch {
+    /* older browsers — the fallback stack still renders */
+  }
+}
+
 /* layer thresholds — the disclosure schedule. Overview: galaxies only.
    Galaxy focus: systems + planets. System focus: planets in detail.
    Planet focus: moons and artefacts. */
@@ -234,7 +248,6 @@ export function drawUniverse(d: DrawContext): void {
   drawBodyLinksStatic(d, hair);
   drawOrbits(d, hair);
   drawGalaxies(d, time);
-  drawCore(d, time);
   drawSystems(d, hair);
   drawPlanets(d, time);
   drawMoons(d);
@@ -398,26 +411,6 @@ function drawGalaxies(d: DrawContext, time: number): void {
     ctx.fill();
   });
   void time;
-}
-
-function drawCore(d: DrawContext, time: number): void {
-  const { ctx, scene } = d;
-  const c = scene.core;
-  const pulse = d.reducedMotion ? 0 : Math.sin(time / 900) * 2;
-  const grad = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, 130 + pulse);
-  grad.addColorStop(0, "rgba(255, 224, 168, 0.5)");
-  grad.addColorStop(0.4, "rgba(255, 210, 150, 0.12)");
-  grad.addColorStop(1, "rgba(255, 210, 150, 0)");
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.arc(c.x, c.y, 130 + pulse, 0, TAU);
-  ctx.fill();
-  /* plus-shaped pixel star */
-  ctx.fillStyle = "rgba(255, 236, 200, 0.95)";
-  ctx.fillRect(c.x - 3, c.y - 14, 6, 28);
-  ctx.fillRect(c.x - 14, c.y - 3, 28, 6);
-  ctx.fillRect(c.x - 2, c.y - 8, 4, 16);
-  ctx.fillRect(c.x - 8, c.y - 2, 16, 4);
 }
 
 function drawSystems(d: DrawContext, hair: number): void {
@@ -585,6 +578,40 @@ function labelAlphaFor(d: DrawContext, b: Body): number {
   return Math.min(a, d.alphaOf(b) > 0.01 ? 1 : 0) * (d.alphaOf(b) > 0.01 ? 1 : 0);
 }
 
+function drawCoreLabel(
+  d: DrawContext,
+  placed: Array<{ x1: number; y1: number; x2: number; y2: number }>,
+): void {
+  const { ctx, scene } = d;
+  const b = scene.core;
+  const a = labelAlphaFor(d, b);
+  if (a <= 0.02) return;
+  const [sx, sy] = worldToScreen(d, b.x, b.y);
+  if (sx < -80 || sy < -30 || sx > d.w + 80 || sy > d.h + 30) return;
+  ensureCoreFont();
+  const isHot = d.hoverId === b.id || d.selectedId === b.id;
+  const spacing = ctx as CanvasRenderingContext2D & { letterSpacing: string };
+  try {
+    spacing.letterSpacing = "normal";
+  } catch {
+    /* older browsers */
+  }
+  ctx.font = CORE_FONT;
+  const text = b.label;
+  const tw = ctx.measureText(text).width;
+  const hh = 26;
+  placed.push({ x1: sx - tw / 2, y1: sy - hh / 2, x2: sx + tw / 2, y2: sy + hh / 2 });
+  ctx.fillStyle = isHot ? `rgba(${ACCENT}, ${a})` : `rgba(${INK}, ${0.95 * a})`;
+  ctx.textAlign = "center";
+  ctx.fillText(text, sx, sy);
+  ctx.textAlign = "left";
+  try {
+    spacing.letterSpacing = "0.12em";
+  } catch {
+    /* older browsers */
+  }
+}
+
 function drawLabels(d: DrawContext): void {
   const { ctx, scene, cam } = d;
   ctx.textBaseline = "middle";
@@ -632,7 +659,7 @@ function drawLabels(d: DrawContext): void {
     if (!trySide(false)) trySide(true);
   };
   scene.galaxies.forEach((g) => draw(g, 12, 18, 0.92));
-  draw(scene.core, 13, 24, 0.95);
+  drawCoreLabel(d, placed);
   for (const b of scene.beacons) draw(b, 9.5, 16, 0.75);
   scene.systemsOf.forEach((systems) => {
     for (const s of systems) draw(s, 9.5, 14, 0.62);

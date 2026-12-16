@@ -367,6 +367,14 @@ a {
   fill: var(--ink);
   letter-spacing: -0.005em;
 }
+/* the root speaks in the editorial display face — the same italic the site
+   uses for "practices." — so the centre reads as a name, not a label */
+.box.root .t {
+  font-family: "Instrument Serif", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+}
 .box .m {
   font-family: var(--font-mono);
   fill: var(--ink-3);

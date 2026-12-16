@@ -4,7 +4,6 @@ import { DISCIPLINES, PROJECTS, TIMELINE } from "../data";
 import { PROFILES } from "../../data/contact";
 
 const FEATURED = ["workgraph", "mautkamela", "projskep", "lifeos", "auditorium", "kasareconomy"];
-const VARIANTS = ["lead", "half", "half", "wide", "half", "half"];
 
 export default function Home() {
   const features = FEATURED.map((id) => PROJECTS.find((p) => p.id === id)!).filter(Boolean);
@@ -98,11 +97,11 @@ export default function Home() {
             aside={<span className="mono">Six of {PROJECTS.length} archive entries.</span>}
           />
           <div className="features">
-            {features.map((p, i) => (
+            {features.map((p) => (
               <Link
                 key={p.id}
                 to={`/work/${p.slug}`}
-                className={`feature feature--${VARIANTS[i]}`}
+                className="feature"
                 data-reveal
               >
                 <div className="feature__top mono">

@@ -129,6 +129,7 @@ const BoxShape = React.memo(function BoxShape({
     bottomLeft.length > bottomMaxChars ? `${bottomLeft.slice(0, bottomMaxChars - 1)}…` : bottomLeft;
 
   const classes = ["box"];
+  if (node.kind === "root") classes.push("root");
   if (node.kind === "piece") classes.push("piece");
   if (node.proposed) classes.push("proposed");
   if (dim) classes.push("dim");
